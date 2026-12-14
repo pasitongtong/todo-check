@@ -21,7 +21,10 @@ export type CloudData = Pick<
 export const PREF_KEYS = ["name", "colorList", "settings", "theme", "darkmode"] as const;
 
 export function prefsSignature(u: Pick<User, (typeof PREF_KEYS)[number]>): string {
-  return JSON.stringify(PREF_KEYS.map((k) => u[k]));
+  // device-only settings (badge, voice) don't count as a shared preference change
+  return canonicalJSON(
+    PREF_KEYS.map((k) => (k === "settings" && u.settings ? stripDeviceSettings(u.settings) : u[k])),
+  );
 }
 
 /** settings that belong to one device only (never uploaded) */
@@ -61,7 +64,7 @@ export function cloudSignature(data: Partial<CloudData>): string {
  */
 export function canonicalJSON(value: unknown): string {
   const norm = (v: unknown): unknown => {
-    if (v instanceof Date) return v.toISOString();
+    if (v instanceof Date) return isNaN(v.getTime()) ? null : v.toISOString();
     if (Array.isArray(v)) return v.map((x) => (x === undefined ? null : norm(x)));
     if (v && typeof v === "object") {
       const out: Record<string, unknown> = {};
@@ -96,12 +99,15 @@ export function mergeWithCloud(local: User, remote: Partial<CloudData> | null): 
     ? remote.deletedCategories
     : [];
 
-  const deletedTasks = Array.from(new Set([...local.deletedTasks, ...remoteDeletedTasks])).slice(
-    -MAX_DELETED,
-  );
+  // sorted so every device builds exactly the same lists (no endless re-uploads)
+  const deletedTasks = Array.from(new Set([...local.deletedTasks, ...remoteDeletedTasks]))
+    .sort()
+    .slice(-MAX_DELETED);
   const deletedCategories = Array.from(
     new Set([...local.deletedCategories, ...remoteDeletedCategories]),
-  ).slice(-MAX_DELETED);
+  )
+    .sort()
+    .slice(-MAX_DELETED);
 
   const tasks = mergeTasks(
     local.tasks,
@@ -122,15 +128,16 @@ export function mergeWithCloud(local: User, remote: Partial<CloudData> | null): 
     Array.isArray(remote.favoriteCategories) ? remote.favoriteCategories : [],
     categories,
     remoteCategories,
-  ).filter((id) => categories.some((c) => c.id === id));
+  )
+    .filter((id) => categories.some((c) => c.id === id))
+    .sort();
 
-  // keep the order the user set on this device (positions), new remote tasks go to the end
-  const localOrder = new Map(local.tasks.map((t, i) => [t.id, i]));
-  const orderedTasks = [...tasks].sort(
-    (a, b) =>
-      (localOrder.get(a.id) ?? Number.MAX_SAFE_INTEGER) -
-      (localOrder.get(b.id) ?? Number.MAX_SAFE_INTEGER),
-  );
+  // same order on every device: creation date, then id (the list view sorts by its own
+  // option / drag position, so the array order itself is not shown)
+  const orderedTasks = [...tasks].sort((a, b) => {
+    const d = time(a.date) - time(b.date);
+    return d !== 0 ? d : String(a.id).localeCompare(String(b.id));
+  });
 
   let merged: User = {
     ...local,

@@ -413,16 +413,15 @@ export const TasksList: React.FC = () => {
     const newOrdered = arrayMove(orderedTasks, oldIndex, newIndex);
     // assign position as index
     const now = new Date();
-    const updatedTasks = user.tasks.map((task) => {
-      const idx = newOrdered.findIndex((t) => t.id === task.id);
-      // only tasks whose position really changed get a newer lastSave
-      return idx !== -1 && task.position !== idx
-        ? { ...task, position: idx, lastSave: now }
-        : task;
-    });
     setUser((prevUser) => ({
       ...prevUser,
-      tasks: updatedTasks,
+      tasks: prevUser.tasks.map((task) => {
+        const idx = newOrdered.findIndex((t) => t.id === task.id);
+        // only tasks whose position really changed get a newer lastSave
+        return idx !== -1 && task.position !== idx
+          ? { ...task, position: idx, lastSave: now }
+          : task;
+      }),
     }));
     requestAnimationFrame(() => {
       setActiveDragId(null);

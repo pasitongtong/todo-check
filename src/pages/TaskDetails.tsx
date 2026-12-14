@@ -1,3 +1,4 @@
+import { safeFormat } from "../utils/taskDone";
 import { useParams } from "react-router-dom";
 import { CategoryBadge, TopBar } from "../components";
 import styled from "@emotion/styled";
@@ -76,18 +77,18 @@ const TaskDetails = () => {
             </TableRow>
             <TableRow>
               <TableHeader>생성일:</TableHeader>
-              <TableData>{dateFormatter.format(new Date(task.date))}</TableData>
+              <TableData>{safeFormat(dateFormatter, task.date)}</TableData>
             </TableRow>
             {task?.lastSave && (
               <TableRow>
                 <TableHeader>마지막 수정:</TableHeader>
-                <TableData>{dateFormatter.format(new Date(task.lastSave))}</TableData>
+                <TableData>{safeFormat(dateFormatter, task.lastSave)}</TableData>
               </TableRow>
             )}
             {task?.deadline && (
               <TableRow>
                 <TableHeader>마감 기한:</TableHeader>
-                <TableData>{dateFormatter.format(new Date(task.deadline))}</TableData>
+                <TableData>{safeFormat(dateFormatter, task.deadline)}</TableData>
               </TableRow>
             )}
             <TableRow>

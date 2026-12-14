@@ -109,7 +109,8 @@ const AddTask = () => {
       emoji: emoji ? emoji : undefined,
       color,
       date: new Date(),
-      deadline: deadline !== "" ? new Date(deadline) : undefined,
+      deadline:
+        deadline !== "" && !isNaN(new Date(deadline).getTime()) ? new Date(deadline) : undefined,
       category: selectedCategories ? selectedCategories : [],
     };
 

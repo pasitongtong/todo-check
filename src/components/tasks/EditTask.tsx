@@ -84,7 +84,7 @@ export const EditTask = ({ open, task, onClose }: EditTaskProps) => {
   const handleSave = () => {
     document.body.style.overflow = "auto";
     if (editedTask && !nameError && !descriptionError) {
-      const updatedTasks = user.tasks.map((task) => {
+      const applyEdit = (tasks: Task[]) => tasks.map((task) => {
         if (task.id === editedTask.id) {
           return {
             ...task,
@@ -106,7 +106,7 @@ export const EditTask = ({ open, task, onClose }: EditTaskProps) => {
       });
       setUser((prevUser) => ({
         ...prevUser,
-        tasks: updatedTasks,
+        tasks: applyEdit(prevUser.tasks),
       }));
       onClose();
       showToast(

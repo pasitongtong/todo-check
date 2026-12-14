@@ -69,7 +69,7 @@ const Home = () => {
     const currentHour = new Date().getHours();
     if (currentHour < 12 && currentHour >= 5) {
       return "좋은 아침이에요";
-    } else if (currentHour < 18 && currentHour > 12) {
+    } else if (currentHour < 18 && currentHour >= 12) {
       return "좋은 오후예요";
     } else {
       return "좋은 저녁이에요";

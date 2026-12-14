@@ -19,3 +19,10 @@ export function dayKey(d: Date): string {
   const day = String(d.getDate()).padStart(2, "0");
   return `${y}-${m}-${day}`;
 }
+
+/** formats a date, or returns "-" for a missing / broken value instead of crashing */
+export function safeFormat(fmt: Intl.DateTimeFormat, value: unknown): string {
+  if (value === undefined || value === null || value === "") return "-";
+  const d = new Date(value as string);
+  return isNaN(d.getTime()) ? "-" : fmt.format(d);
+}

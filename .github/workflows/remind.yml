@@ -6,8 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
-  actions: write # keepalive below
+  contents: write # keepalive commit below
 
 concurrency:
   group: remind
@@ -36,13 +35,20 @@ jobs:
           VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
           VAPID_SUBJECT: ${{ vars.VAPID_SUBJECT }}
           APP_URL: ${{ vars.APP_URL }}
-      # GitHub stops scheduled workflows after 60 days without commits: re-enable once a day
+      # GitHub stops scheduled workflows after 60 days without repository activity:
+      # once a day, if the last commit is older than 45 days, push an empty commit
       - name: keepalive
         if: github.event_name == 'schedule'
         working-directory: .
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
-          if [ "$(date -u +%H)" = "00" ]; then
-            gh api -X PUT "repos/${{ github.repository }}/actions/workflows/remind.yml/enable" || true
+          [ "$(date -u +%H)" = "00" ] || exit 0
+          git fetch --quiet --depth=1 origin "${GITHUB_REF_NAME}"
+          last=$(git log -1 --format=%ct FETCH_HEAD)
+          age=$(( ($(date +%s) - last) / 86400 ))
+          echo "last commit ${age} days ago"
+          if [ "$age" -ge 45 ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit --allow-empty -m "keepalive: 알림 예약 유지"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
           fi

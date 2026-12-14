@@ -131,8 +131,9 @@ export const AlarmWatcher = () => {
         fired.add(preKey);
         changed = true;
         const mins = Math.max(1, Math.round((deadline - now) / 60_000));
-        showToast(`⏰ ${mins}분 뒤 마감: ${task.name}`, { duration: 8000 });
-        systemNotify("곧 마감이에요", `${mins}분 뒤 마감: ${task.name}`, preKey);
+        const left = mins >= 60 ? `${Math.round(mins / 60)}시간` : `${mins}분`;
+        showToast(`⏰ ${left} 뒤 마감: ${task.name}`, { duration: 8000 });
+        systemNotify("곧 마감이에요", `${left} 뒤 마감: ${task.name}`, preKey);
       }
 
       // alarm at the deadline

@@ -78,7 +78,9 @@ export const TaskProvider = ({ children }: { children: ReactNode }) => {
         return text;
       }
 
-      const parts = text.split(new RegExp(`(${search})`, "gi"));
+      // escape so characters like [ ( + * in the search box can't break the RegExp
+      const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const parts = text.split(new RegExp(`(${escaped})`, "gi"));
       return parts.map((part, index) =>
         part.toLowerCase() === search.toLowerCase() ? (
           <HighlightedText key={index}>{part}</HighlightedText>

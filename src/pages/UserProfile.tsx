@@ -89,7 +89,7 @@ const UserProfile = () => {
   }, []);
 
   const handleSaveName = () => {
-    if (userName.length <= USER_NAME_MAX_LENGTH && userName !== name) {
+    if (userName.trim() && userName.length <= USER_NAME_MAX_LENGTH && userName !== name) {
       setUser({ ...user, name: userName });
       showToast("이름을 변경했어요");
       setUserName("");
@@ -287,7 +287,7 @@ const UserProfile = () => {
         </Tooltip>
 
         <TextField
-          sx={{ width: "300px", marginTop: "8px" }}
+          sx={{ width: "100%", maxWidth: "300px", marginTop: "8px" }}
           label={name === null ? "이름 추가" : "이름 변경"}
           value={userName}
           onChange={(e) => setUserName(e.target.value)}
@@ -307,7 +307,7 @@ const UserProfile = () => {
 
         <SaveBtn
           onClick={handleSaveName}
-          disabled={userName.length > USER_NAME_MAX_LENGTH || userName === name}
+          disabled={!userName.trim() || userName.length > USER_NAME_MAX_LENGTH || userName === name}
         >
           이름 저장
         </SaveBtn>
@@ -453,7 +453,8 @@ const Container = styled.div<{ glow: boolean }>`
 `;
 
 const SaveBtn = styled(Button)`
-  width: 300px;
+  width: 100%;
+  max-width: 300px;
   font-weight: 600;
   border: none;
   background: ${({ theme }) => theme.primary};

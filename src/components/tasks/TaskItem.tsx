@@ -1,3 +1,4 @@
+import { safeFormat } from "../../utils/taskDone";
 import { useRef, memo, useContext } from "react";
 import { Emoji } from "emoji-picker-react";
 import {
@@ -204,10 +205,10 @@ export const TaskItem = memo(
               title={
                 moveMode && enableMoveMode
                   ? ""
-                  : new Intl.DateTimeFormat("ko-KR", {
+                  : safeFormat(new Intl.DateTimeFormat("ko-KR", {
                       dateStyle: "full",
                       timeStyle: "medium",
-                    }).format(new Date(task.date))
+                    }), task.date)
               }
             >
               <TaskDate>{formatDate(new Date(task.date))}</TaskDate>
@@ -228,10 +229,10 @@ export const TaskItem = memo(
               title={
                 moveMode && enableMoveMode
                   ? ""
-                  : new Intl.DateTimeFormat("ko-KR", {
+                  : safeFormat(new Intl.DateTimeFormat("ko-KR", {
                       dateStyle: "full",
                       timeStyle: "medium",
-                    }).format(new Date(task.deadline))
+                    }), task.deadline)
               }
               placement="bottom-start"
             >

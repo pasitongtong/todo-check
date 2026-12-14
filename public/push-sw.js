@@ -20,16 +20,19 @@ self.addEventListener("push", (event) => {
   };
   const tag = options.tag;
   const jobs = [
-    self.registration
-      .getNotifications({ tag })
-      .catch(() => [])
-      .then((existing) =>
-        // the app already showed this alarm: update it quietly instead of ringing again
-        self.registration.showNotification(
-          title,
-          existing.length ? { ...options, renotify: false, silent: true } : options,
-        ),
-      ),
+    Promise.all([
+      self.registration.getNotifications({ tag }).catch(() => []),
+      self.clients.matchAll({ type: "window", includeUncontrolled: true }).catch(() => []),
+    ]).then(([existing, windows]) => {
+      // the app is open in front (it rings by itself) or already showed this alarm:
+      // show it quietly instead of ringing a second time
+      const appInFront = windows.some((w) => w.focused && w.visibilityState === "visible");
+      const quiet = existing.length > 0 || appInFront;
+      return self.registration.showNotification(
+        title,
+        quiet ? { ...options, renotify: false, silent: true, requireInteraction: false } : options,
+      );
+    }),
   ];
   if (typeof data.count === "number" && "setAppBadge" in self.navigator) {
     jobs.push(

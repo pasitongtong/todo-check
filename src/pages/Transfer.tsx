@@ -207,22 +207,32 @@ const Transfer = () => {
                     (cat) => cat.id === importedCat.id,
                   );
 
+                  const idx = updatedCategories.findIndex((cat) => cat.id === importedCat.id);
                   if (!existingCategory) {
-                    updatedCategories.push(importedCat);
+                    updatedCategories.push({ ...importedCat, lastSave: new Date() });
                   } else {
                     // Replace the existing category with the imported one if the ID matches
-                    Object.assign(existingCategory, importedCat);
+                    updatedCategories[idx] = { ...existingCategory, ...importedCat, lastSave: new Date() };
                   }
                 });
               }
             });
 
+            const importedIds = new Set(importedTasks.map((t) => t.id));
+            const importedCatIds = new Set(updatedCategories.map((c) => c.id));
             setUser((prevUser) => ({
               ...prevUser,
               categories: updatedCategories,
+              // imported items must not stay on the "deleted" lists, or the sync removes them again
+              deletedTasks: prevUser.deletedTasks.filter((id) => !importedIds.has(id)),
+              deletedCategories: prevUser.deletedCategories.filter((id) => !importedCatIds.has(id)),
             }));
 
-            const mergedTasks = [...user.tasks, ...importedTasks];
+            const now = new Date();
+            const mergedTasks = [
+              ...user.tasks,
+              ...importedTasks.map((t) => ({ ...t, lastSave: now })),
+            ];
             const uniqueTasks = mergedTasks.reduce((acc, task) => {
               const existingTask = acc.find((t) => t.id === task.id);
               if (existingTask) {

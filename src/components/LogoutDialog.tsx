@@ -29,7 +29,7 @@ export function LogoutDialog({ open, onClose }: LogoutDialogProps) {
     setBusy(true);
     try {
       // save the newest changes before leaving
-      const saved = await syncNow();
+      const saved = force ? true : await syncNow();
       if (!saved && !force) {
         setUnsaved(true);
         return;
@@ -37,15 +37,15 @@ export function LogoutDialog({ open, onClose }: LogoutDialogProps) {
       await unsubscribePush().catch(() => {});
       const { data } = await supabase.auth.getSession();
       const uid = data.session?.user.id;
+      await deleteProfilePictureFromDB().catch(() => {});
+      await navigator.clearAppBadge?.().catch(() => {});
       n("/", { replace: true });
+      showToast("로그아웃했어요");
       await supabase.auth.signOut({ scope: "local" });
       // the data stays in the cloud; remove everything this member left on the device
       if (uid) localStorage.removeItem(`user:${uid}`);
       localStorage.removeItem("alarm-state");
       sessionStorage.clear();
-      await deleteProfilePictureFromDB().catch(() => {});
-      await navigator.clearAppBadge?.().catch(() => {});
-      showToast("로그아웃했어요");
     } catch (err) {
       console.error(err);
       showToast("로그아웃 중 오류가 났어요", { type: "error" });

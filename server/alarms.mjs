@@ -91,7 +91,11 @@ export function computeAlarms(data, now = new Date()) {
     const since = (local.hour - hour + 24) % 24;
     if (since < DAILY_WINDOW_HOURS) {
       // after midnight the reminder still belongs to the day it was meant for
-      const day = since > local.hour ? localParts(new Date(t - 24 * 60 * 60 * 1000), tz).date : local.date;
+      // step back to just before local midnight (works with daylight saving too)
+      const day =
+        since > local.hour
+          ? localParts(new Date(t - (local.hour + 1) * 60 * 60 * 1000), tz).date
+          : local.date;
       const key = `daily|${day}`;
       const names = undone
         .slice(0, 3)

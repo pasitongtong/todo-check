@@ -54,15 +54,22 @@ export async function subscribePush(): Promise<"ok" | "denied" | "unsupported" |
         userVisibleOnly: true,
         applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
       });
-    let sub = (await reg.pushManager.getSubscription()) ?? (await newSub());
+    const existing = await reg.pushManager.getSubscription();
+    let sub = existing ?? (await newSub());
+    let created = !existing;
     let { error } = await saveSubscription(sub, uid);
-    if (error) {
+    if (error && isRlsError(error)) {
       // an old subscription of another login on this device: replace it with a fresh one
       await sub.unsubscribe().catch(() => {});
       sub = await newSub();
+      created = true;
       ({ error } = await saveSubscription(sub, uid));
     }
-    if (error) throw error;
+    if (error) {
+      // don't leave a subscription the server doesn't know (the button would say "on")
+      if (created) await sub.unsubscribe().catch(() => {});
+      throw error;
+    }
     window.dispatchEvent(new Event("push-permission-changed"));
     return "ok";
   } catch (err) {
@@ -97,15 +104,19 @@ async function saveSubscription(sub: PushSubscription, uid: string) {
  * make sure the server knows it (it may have been removed or belong to a previous login).
  */
 export async function resyncPushSubscription(): Promise<void> {
-  if (!isPushSupported() || Notification.permission !== "granted") return;
+  if (!navigator.onLine || !isPushSupported() || Notification.permission !== "granted") return;
   const sub = await getPushSubscription().catch(() => null);
   if (!sub) return;
   const { data } = await supabase.auth.getSession();
   const uid = data.session?.user.id;
   if (!uid) return;
   const { error } = await saveSubscription(sub, uid);
-  if (error) {
-    // the subscription belongs to someone else (left over on this device): drop it
+  // only when the row belongs to another member (RLS): a leftover from an earlier login.
+  // network/server errors keep the subscription; we try again next time.
+  if (error && isRlsError(error)) {
     await sub.unsubscribe().catch(() => {});
   }
 }
+
+const isRlsError = (error: { code?: string; message?: string }) =>
+  error.code === "42501" || /row-level security/i.test(error.message || "");
