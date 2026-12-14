@@ -13,7 +13,7 @@ import Home from "./Home";
 import LZString from "lz-string";
 //FIXME: make everything type-safe
 const SharePage = () => {
-  const { user, setUser } = useContext(UserContext);
+  const { setUser } = useContext(UserContext);
   const n = useNavigate();
   const location = useLocation();
   const queryParams = new URLSearchParams(location.search);
@@ -80,37 +80,36 @@ const SharePage = () => {
 
   const handleAddTask = () => {
     if (taskData) {
-      // Add missing categories to user.categories
-      const updatedCategories = [...user.categories];
-
-      if (taskData.category) {
-        taskData.category.forEach((taskCategory) => {
-          const existingCategoryIndex = updatedCategories.findIndex(
-            (cat) => cat.id === taskCategory.id,
-          );
-
-          if (existingCategoryIndex !== -1) {
-            // If category with the same ID exists, replace it with the new category
-            updatedCategories[existingCategoryIndex] = taskCategory;
-          } else {
-            // Otherwise, add the new category to the array
-            updatedCategories.push(taskCategory);
-          }
+      setUser((prevUser) => {
+        const now = new Date();
+        const categories = [...prevUser.categories];
+        const deletedCats = new Set(prevUser.deletedCategories);
+        // keep the receiver's own categories; a category they deleted comes back with a new id
+        // (otherwise the cloud sync would remove it again)
+        const taskCategories = taskData.category?.map((cat) => {
+          const existing = categories.find((c) => c.id === cat.id);
+          if (existing) return existing;
+          const fixed = deletedCats.has(cat.id) ? { ...cat, id: generateUUID(), lastSave: now } : { ...cat, lastSave: now };
+          categories.push(fixed);
+          return fixed;
         });
-      }
-
-      setUser((prevUser) => ({
-        ...prevUser,
-        categories: updatedCategories,
-        tasks: [
-          ...prevUser.tasks.filter(Boolean),
-          {
-            ...taskData,
-            id: generateUUID(),
-            sharedBy: userName,
-          },
-        ],
-      }));
+        return {
+          ...prevUser,
+          categories,
+          tasks: [
+            ...prevUser.tasks.filter(Boolean),
+            {
+              ...taskData,
+              id: generateUUID(),
+              category: taskCategories,
+              sharedBy: userName,
+              done: false,
+              doneAt: undefined,
+              lastSave: now,
+            },
+          ],
+        };
+      });
 
       n("/");
       showToast(
@@ -186,7 +185,6 @@ const SharePage = () => {
               <DialogBtn
                 onClick={() => {
                   handleAddTask();
-                  n("/");
                 }}
               >
                 <AddTaskRounded /> &nbsp; 할일 추가

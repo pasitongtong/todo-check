@@ -225,6 +225,9 @@ export const ShareDialog = ({ open, onClose, selectedTask }: ShareDialogProps) =
                 value={generateShareableLink(selectedTask, name || "User")}
                 size={350}
                 style={{
+                  width: "100%",
+                  maxWidth: 280,
+                  height: "auto",
                   borderRadius: "8px",
                   padding: "8px",
                   backgroundColor: "white",

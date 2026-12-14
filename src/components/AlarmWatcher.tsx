@@ -5,7 +5,7 @@ import { UserContext } from "../contexts/UserContext";
 import { CustomDialogTitle } from "./DialogTitle";
 import type { Task, UUID } from "../types/user";
 import { setTaskDone } from "../utils/taskDone";
-import { showToast } from "../utils";
+import { getFontColor, showToast } from "../utils";
 import { resyncPushSubscription } from "../utils/push";
 
 const CHECK_EVERY = 15_000;
@@ -246,8 +246,7 @@ export const AlarmWatcher = () => {
               mb: 1,
               borderRadius: 2,
               bgcolor: t.color,
-              color: "#fff",
-              textShadow: "0 1px 2px rgba(0,0,0,.4)",
+              color: getFontColor(t.color),
             }}
           >
             <Typography fontWeight={700}>{t.name}</Typography>

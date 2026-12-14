@@ -205,8 +205,8 @@ export default function ReadAloudTab() {
     // get the last part of the country code (PL from pl-PL)
     const region = countryCode.split("-").pop()?.toUpperCase().slice(0, 2);
 
-    if (!region || region.length !== 2) {
-      throw new Error("Invalid country code format");
+    if (!region || !/^[A-Z]{2}$/.test(region)) {
+      return "1f310"; // 🌐 for voices without a country
     }
     // convert each letter into a regional indicator symbol
     const [codePointA, codePointB] = [...region].map((char) => char.charCodeAt(0) - 0x41 + 0x1f1e6);

@@ -116,6 +116,14 @@ export const TasksList: React.FC = () => {
     "selectedCategory",
     "sessionStorage",
   );
+  // drop a category filter that would leave the list stuck empty
+  // (its last task was deleted, the category was removed, or categories were turned off)
+  useEffect(() => {
+    if (selectedCatId === undefined) return;
+    const stillUsed = user.tasks.some((t) => t.category?.some((c) => c.id === selectedCatId));
+    if (!user.settings.enableCategories || !stillUsed) setSelectedCatId(undefined);
+  }, [selectedCatId, user.tasks, user.settings.enableCategories, setSelectedCatId]);
+
   const [categoryCounts, setCategoryCounts] = useState<{
     [categoryId: UUID]: number;
   }>({});
@@ -178,7 +186,7 @@ export const TasksList: React.FC = () => {
       let unpinnedTasks = tasks.filter((task) => !task.pinned);
 
       // Filter tasks based on the selected category
-      if (selectedCatId !== undefined) {
+      if (selectedCatId !== undefined && user.settings.enableCategories) {
         const categoryFilter = (task: Task) =>
           task.category?.some((category) => category.id === selectedCatId) ?? false;
         unpinnedTasks = unpinnedTasks.filter(categoryFilter);
