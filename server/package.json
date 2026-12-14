@@ -1,0 +1,13 @@
+{
+  "name": "todo-check-reminder",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "remind": "node remind.mjs",
+    "vapid": "web-push generate-vapid-keys --json"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.49.0",
+    "web-push": "^3.6.7"
+  }
+}
