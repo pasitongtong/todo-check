@@ -5,6 +5,12 @@ import { createClient } from "@supabase/supabase-js";
 import webpush from "web-push";
 import { computeAlarms } from "./alarms.mjs";
 
+// not configured yet (secret key missing): skip quietly instead of failing every 5 minutes
+if (!process.env.SUPABASE_SERVICE_ROLE_KEY || !process.env.VAPID_PRIVATE_KEY) {
+  console.log("reminder not configured yet: set SUPABASE_SERVICE_ROLE_KEY and VAPID_PRIVATE_KEY secrets");
+  process.exit(0);
+}
+
 const env = (k) => {
   const v = process.env[k];
   if (!v) throw new Error(`missing env ${k}`);
