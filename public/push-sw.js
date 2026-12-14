@@ -28,9 +28,11 @@ self.addEventListener("push", (event) => {
       // show it quietly instead of ringing a second time
       const appInFront = windows.some((w) => w.focused && w.visibilityState === "visible");
       const quiet = existing.length > 0 || appInFront;
+      // silent notifications must not have a vibration pattern (showNotification would throw)
+      const { vibrate: _vibrate, ...quietBase } = options;
       return self.registration.showNotification(
         title,
-        quiet ? { ...options, renotify: false, silent: true, requireInteraction: false } : options,
+        quiet ? { ...quietBase, renotify: false, silent: true, requireInteraction: false } : options,
       );
     }),
   ];

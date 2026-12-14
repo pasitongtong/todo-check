@@ -28,6 +28,7 @@ const formatDateOnly = (date: Date): string =>
 export const timeAgo = (input: Date, lang = getLocale()): string => {
   const now = new Date();
   const date = new Date(input);
+  if (isNaN(date.getTime())) return "-";
   const diff = now.getTime() - date.getTime();
   const rtf = new Intl.RelativeTimeFormat(lang, { numeric: "auto" });
 
@@ -45,6 +46,7 @@ export const timeAgo = (input: Date, lang = getLocale()): string => {
 export const formatDate = (input: Date): string => {
   const today = new Date();
   const date = new Date(input);
+  if (isNaN(date.getTime())) return "-";
   const rtf = new Intl.RelativeTimeFormat(getLocale(), { numeric: "auto" });
 
   if (isSameDay(today, date)) {
@@ -78,6 +80,7 @@ export const calculateDateDifference = (
 ): string => {
   const now = new Date();
   const target = new Date(date);
+  if (isNaN(target.getTime())) return "-";
   const rtf = new Intl.RelativeTimeFormat(lang, { numeric: "auto" });
 
   // create dates at midnight for accurate day counting

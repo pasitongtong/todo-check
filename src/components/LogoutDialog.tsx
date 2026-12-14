@@ -6,6 +6,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import { useCloud } from "../contexts/UserProvider";
+import toast from "react-hot-toast";
 import { deleteProfilePictureFromDB, showToast } from "../utils";
 import { unsubscribePush } from "../utils/push";
 
@@ -40,7 +41,8 @@ export function LogoutDialog({ open, onClose }: LogoutDialogProps) {
       await deleteProfilePictureFromDB().catch(() => {});
       await navigator.clearAppBadge?.().catch(() => {});
       n("/", { replace: true });
-      showToast("로그아웃했어요");
+      // the app (and its toaster) closes on sign-out: clear toasts so none pops up after the next login
+      toast.dismiss();
       await supabase.auth.signOut({ scope: "local" });
       // the data stays in the cloud; remove everything this member left on the device
       if (uid) localStorage.removeItem(`user:${uid}`);

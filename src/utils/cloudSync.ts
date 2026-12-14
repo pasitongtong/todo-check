@@ -79,7 +79,10 @@ export function canonicalJSON(value: unknown): string {
   return JSON.stringify(norm(value));
 }
 
-const time = (d?: Date | string) => (d ? new Date(d).getTime() : 0);
+const time = (d?: Date | string) => {
+  const t = d ? new Date(d).getTime() : 0;
+  return isNaN(t) ? 0 : t;
+};
 
 /** keep the deleted-id lists from growing forever */
 const MAX_DELETED = 2000;
@@ -136,14 +139,20 @@ export function mergeWithCloud(local: User, remote: Partial<CloudData> | null): 
   // option / drag position, so the array order itself is not shown)
   const orderedTasks = [...tasks].sort((a, b) => {
     const d = time(a.date) - time(b.date);
-    return d !== 0 ? d : String(a.id).localeCompare(String(b.id));
+    return d !== 0 ? d : a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+  });
+
+  // categories too: newest first, then id (no locale-dependent name order)
+  const orderedCategories = [...categories].sort((a, b) => {
+    const d = time(b.lastSave) - time(a.lastSave);
+    return d !== 0 ? d : a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
   });
 
   let merged: User = {
     ...local,
     tasks: orderedTasks,
     deletedTasks,
-    categories,
+    categories: orderedCategories,
     deletedCategories,
     favoriteCategories,
   };

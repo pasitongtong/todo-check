@@ -13,7 +13,7 @@ import {
   PhonelinkRounded,
   QrCodeScannerRounded,
 } from "@mui/icons-material";
-import { exportTasksToJson, isHexColor, showToast, systemInfo } from "../utils";
+import { exportTasksToJson, generateUUID, isHexColor, showToast, systemInfo } from "../utils";
 import { Tooltip } from "@mui/material";
 import {
   CATEGORY_NAME_MAX_LENGTH,
@@ -197,52 +197,44 @@ const Transfer = () => {
               return;
             }
 
-            // Update user.categories if imported categories don't exist
-            const updatedCategories = user.categories.slice(); // Create a copy of the existing categories
+            // one update: merge categories and tasks into the newest state.
+            // Items whose id is on a "deleted" list get a new id, otherwise the cloud
+            // sync (which also knows the server's deleted list) would remove them again.
+            setUser((prevUser) => {
+              const now = new Date();
+              const deletedTaskIds = new Set(prevUser.deletedTasks);
+              const deletedCatIds = new Set(prevUser.deletedCategories);
+              const catIdMap = new Map<string, UUID>();
+              const categories = prevUser.categories.slice();
 
-            importedTasks.forEach((task) => {
-              if (task.category) {
-                task.category.forEach((importedCat) => {
-                  const existingCategory = updatedCategories.find(
-                    (cat) => cat.id === importedCat.id,
-                  );
+              const fixCategory = (cat: Category): Category => {
+                const newId = deletedCatIds.has(cat.id)
+                  ? (catIdMap.get(cat.id) ?? generateUUID())
+                  : cat.id;
+                catIdMap.set(cat.id, newId);
+                return { ...cat, id: newId, lastSave: now };
+              };
 
-                  const idx = updatedCategories.findIndex((cat) => cat.id === importedCat.id);
-                  if (!existingCategory) {
-                    updatedCategories.push({ ...importedCat, lastSave: new Date() });
-                  } else {
-                    // Replace the existing category with the imported one if the ID matches
-                    updatedCategories[idx] = { ...existingCategory, ...importedCat, lastSave: new Date() };
-                  }
+              const fixedTasks = importedTasks.map((task) => {
+                const category = task.category?.map(fixCategory);
+                category?.forEach((cat) => {
+                  const idx = categories.findIndex((c) => c.id === cat.id);
+                  if (idx === -1) categories.push(cat);
+                  else categories[idx] = { ...categories[idx], ...cat };
                 });
-              }
+                return {
+                  ...task,
+                  id: deletedTaskIds.has(task.id) ? generateUUID() : task.id,
+                  category,
+                  lastSave: now,
+                };
+              });
+
+              const byId = new Map(prevUser.tasks.map((t) => [t.id, t]));
+              fixedTasks.forEach((t) => byId.set(t.id, t));
+
+              return { ...prevUser, categories, tasks: Array.from(byId.values()) };
             });
-
-            const importedIds = new Set(importedTasks.map((t) => t.id));
-            const importedCatIds = new Set(updatedCategories.map((c) => c.id));
-            setUser((prevUser) => ({
-              ...prevUser,
-              categories: updatedCategories,
-              // imported items must not stay on the "deleted" lists, or the sync removes them again
-              deletedTasks: prevUser.deletedTasks.filter((id) => !importedIds.has(id)),
-              deletedCategories: prevUser.deletedCategories.filter((id) => !importedCatIds.has(id)),
-            }));
-
-            const now = new Date();
-            const mergedTasks = [
-              ...user.tasks,
-              ...importedTasks.map((t) => ({ ...t, lastSave: now })),
-            ];
-            const uniqueTasks = mergedTasks.reduce((acc, task) => {
-              const existingTask = acc.find((t) => t.id === task.id);
-              if (existingTask) {
-                return acc.map((t) => (t.id === task.id ? task : t));
-              } else {
-                return [...acc, task];
-              }
-            }, [] as Task[]);
-
-            setUser((prevUser) => ({ ...prevUser, tasks: uniqueTasks }));
 
             // Prepare the list of imported task names
             const importedTaskNames = importedTasks.map((task) => task.name).join(", ");
