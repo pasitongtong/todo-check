@@ -41,8 +41,9 @@ function App() {
         }
 
         if (key === "favoriteCategories" && Array.isArray(userObject.favoriteCategories)) {
+          const cats: Category[] = Array.isArray(userObject.categories) ? userObject.categories : [];
           userObject.favoriteCategories = userObject.favoriteCategories.filter((id: UUID) =>
-            userObject.categories.some((cat: Category) => cat.id === id),
+            cats.some((cat) => cat?.id === id),
           );
           return;
         }
@@ -67,7 +68,7 @@ function App() {
             <div>
               사용자 데이터에 새 항목을 추가했어요{" "}
               <i translate="no">
-                {key.toString()}: {userObject[key].toString()}
+                {key.toString()}: {String(userObject[key])}
               </i>
             </div>,
             {

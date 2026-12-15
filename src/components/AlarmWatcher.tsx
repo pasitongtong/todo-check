@@ -25,13 +25,21 @@ interface AlarmState {
 const loadState = (): AlarmState => {
   try {
     const s = JSON.parse(localStorage.getItem(STORE_KEY) || "{}");
-    return { fired: Array.isArray(s.fired) ? s.fired : [], snoozed: s.snoozed || {} };
+    return {
+      fired: Array.isArray(s?.fired) ? s.fired : [],
+      snoozed: s?.snoozed && typeof s.snoozed === "object" && !Array.isArray(s.snoozed) ? s.snoozed : {},
+    };
   } catch {
     return { fired: [], snoozed: {} };
   }
 };
-const saveState = (s: AlarmState) =>
-  localStorage.setItem(STORE_KEY, JSON.stringify({ ...s, fired: s.fired.slice(-500) }));
+const saveState = (s: AlarmState) => {
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify({ ...s, fired: s.fired.slice(-500) }));
+  } catch {
+    /* storage full: alarms still work for this session */
+  }
+};
 
 // ---- sound (Web Audio, no files needed) ----
 let audioCtx: AudioContext | null = null;

@@ -1,4 +1,4 @@
-import { setTaskDone } from "../../utils/taskDone";
+import { safeFormat, setTaskDone } from "../../utils/taskDone";
 import styled from "@emotion/styled";
 import {
   Cancel,
@@ -63,7 +63,8 @@ export const TaskMenu = () => {
   }, [selectedTaskId, tasks]);
 
   const redirectToTaskDetails = () => {
-    const taskId = selectedTask?.id.toString().replace(".", "");
+    if (!selectedTask.id) return; // the task was deleted meanwhile
+    const taskId = String(selectedTask.id).replace(".", "");
     n(`/task/${taskId}`);
   };
 
@@ -122,42 +123,36 @@ export const TaskMenu = () => {
 
   const handleDuplicateTask = () => {
     handleCloseMoreMenu();
-    if (selectedTaskId) {
-      if (selectedTask) {
-        // Create a duplicated task with a new ID and current date
-        const duplicatedTask: Task = {
-          ...selectedTask,
-          id: generateUUID(),
-          date: new Date(),
-          lastSave: undefined,
-          done: false,
-          doneAt: undefined,
-        };
-        // Add the duplicated task to the existing tasks
-        const updatedTasks = [...tasks, duplicatedTask];
-        // Update the user object with the updated tasks
-        setUser((prevUser) => ({
-          ...prevUser,
-          tasks: updatedTasks,
-        }));
-      }
-    }
+    if (!selectedTask.id) return; // the task was deleted meanwhile
+    // Create a duplicated task with a new ID and current date
+    const duplicatedTask: Task = {
+      ...selectedTask,
+      id: generateUUID(),
+      date: new Date(),
+      lastSave: new Date(),
+      done: false,
+      doneAt: undefined,
+    };
+    setUser((prevUser) => ({
+      ...prevUser,
+      tasks: [...prevUser.tasks, duplicatedTask],
+    }));
   };
 
   //https://developer.mozilla.org/en-US/docs/Web/API/SpeechSynthesis
   const handleReadAloud = () => {
     const voices = window.speechSynthesis.getVoices() ?? [];
-    const voice = voices.find((voice) => voice.name === settings.voice.split("::")[0]);
+    const voice = voices.find((voice) => voice.name === (settings.voice || "").split("::")[0]);
     const voiceVolume = settings.voiceVolume;
     const taskName = selectedTask.name ? selectedTask.name + ". " : "";
     const taskDescription = selectedTask?.description
       ? selectedTask?.description?.replace(/((?:https?):\/\/[^\s/$.?#].[^\s]*)/gi, "") + ". "
       : ""; // remove links from description
     // Read task date in voice language
-    const taskDate = new Intl.DateTimeFormat(voice ? voice.lang : "ko-KR", {
-      dateStyle: "full",
-      timeStyle: "short",
-    }).format(new Date(selectedTask?.date || ""));
+    const taskDate = safeFormat(
+      new Intl.DateTimeFormat(voice?.lang || "ko-KR", { dateStyle: "full", timeStyle: "short" }),
+      selectedTask?.date,
+    );
 
     const taskDeadline = selectedTask?.deadline
       ? `. 마감: ${calculateDateDifference(

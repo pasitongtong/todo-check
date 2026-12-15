@@ -187,7 +187,6 @@ export const ProfileSidebar = () => {
                 profilePicture: null,
               }));
               showToast("프로필 사진 주소에 문제가 있어요", { type: "error" });
-              throw new Error("Error in profile picture URL");
             }}
           >
             {name ? name[0].toUpperCase() : undefined}

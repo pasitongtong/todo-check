@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useContext, useEffect, useState } from "react";
 import type { Task } from "../types/user";
 import { generateUUID, isHexColor, showToast } from "../utils";
+import { normalizeTask } from "../utils/normalizeUser";
 import { UserContext } from "../contexts/UserContext";
 import { AddTaskRounded, DoNotDisturbAltRounded, ErrorRounded } from "@mui/icons-material";
 import { URL_REGEX, USER_NAME_MAX_LENGTH } from "../constants";
@@ -31,10 +32,25 @@ const SharePage = () => {
 
   useEffect(() => {
     const handleTaskData = (decodedTask: string) => {
-      const task: Task = { ...(JSON.parse(decodedTask) as Task), id: generateUUID() };
+      const raw: unknown = JSON.parse(decodedTask);
+      if (!raw || typeof raw !== "object" || typeof (raw as Task).name !== "string") {
+        setError(true);
+        setErrorDetails("할일 데이터 형식이 올바르지 않아요.");
+        return;
+      }
+      if (!isHexColor((raw as Task).color)) {
+        setError(true);
+        setErrorDetails("할일 또는 카테고리의 색상 형식이 올바르지 않아요.");
+        return;
+      }
+      const task = normalizeTask({ ...raw, id: generateUUID() });
+      if (!task) {
+        setError(true);
+        setErrorDetails("할일 데이터 형식이 올바르지 않아요.");
+        return;
+      }
 
       if (
-        !isHexColor(task.color) ||
         (task.category && task.category.some((cat) => !isHexColor(cat.color)))
       ) {
         setError(true);
@@ -69,7 +85,12 @@ const SharePage = () => {
     }
 
     if (userNameParam) {
-      const decodedUserName = decodeURIComponent(userNameParam);
+      let decodedUserName = userNameParam;
+      try {
+        decodedUserName = decodeURIComponent(userNameParam);
+      } catch {
+        // a cut-off link: show the name as it is
+      }
       if (decodedUserName.length > USER_NAME_MAX_LENGTH) {
         setError(true);
         setErrorDetails("사용자 이름이 너무 길어요.");

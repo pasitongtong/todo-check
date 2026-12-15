@@ -63,9 +63,10 @@ class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundarySta
     console.error("Error:", error);
     console.error("Error Info:", errorInfo);
     // This fixes issues with caching where dynamically imported modules fail to load due to changed asset names in new builds.
+    const msg = error?.message || "";
     if (
-      error.message.includes("Failed to fetch dynamically imported") ||
-      error.message.includes("is not a valid JavaScript")
+      msg.includes("Failed to fetch dynamically imported") ||
+      msg.includes("is not a valid JavaScript")
     ) {
       showToast("페이지를 다시 불러오는 중이에요", { type: "loading" });
 
@@ -96,8 +97,9 @@ class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundarySta
 
   render() {
     if (this.state.hasError) {
-      const { user } = this.context;
-      const { tasks } = user;
+      // the error screen must never crash itself
+      const user = this.context?.user;
+      const tasks = Array.isArray(user?.tasks) ? user.tasks : [];
 
       return (
         <Container>

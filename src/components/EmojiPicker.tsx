@@ -69,15 +69,18 @@ export const CustomEmojiPicker = ({ emoji, setEmoji, color, name, type }: EmojiP
   }
 
   const getFrequentlyUsedEmojis = (): string[] => {
-    const frequentlyUsedEmojis: EmojiItem[] | null = JSON.parse(
-      localStorage.getItem("epr_suggested") || "null",
-    );
-
-    if (!frequentlyUsedEmojis) {
+    let frequentlyUsedEmojis: EmojiItem[];
+    try {
+      const parsed: unknown = JSON.parse(localStorage.getItem("epr_suggested") || "null");
+      if (!Array.isArray(parsed)) return [];
+      frequentlyUsedEmojis = parsed.filter(
+        (x): x is EmojiItem => !!x && typeof x.unified === "string",
+      );
+    } catch {
       return [];
     }
 
-    frequentlyUsedEmojis.sort((a, b) => b.count - a.count);
+    frequentlyUsedEmojis.sort((a, b) => (b.count || 0) - (a.count || 0));
     const topEmojis: EmojiItem[] = frequentlyUsedEmojis.slice(0, 6);
     const topUnified: string[] = topEmojis.map((item) => item.unified);
 

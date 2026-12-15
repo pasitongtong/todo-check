@@ -10,6 +10,15 @@ type StorageType = "localStorage" | "sessionStorage";
  * @returns {[any, Function]} A tuple containing the current state value and a function to update it.
  * @example const [count, setCount] = useStorageState(1, "count", "localStorage");
  */
+/** a stored value of another kind than the default (null, array vs not) is replaced by the default */
+function fitsDefault<T>(parsed: unknown, defaultValue: T): T {
+  if (defaultValue === null || defaultValue === undefined) return parsed as T;
+  if (parsed === null || parsed === undefined) return defaultValue;
+  if (Array.isArray(defaultValue) !== Array.isArray(parsed)) return defaultValue;
+  if (typeof defaultValue !== typeof parsed) return defaultValue;
+  return parsed as T;
+}
+
 export function useStorageState<T>(
   defaultValue: T,
   key: string,
@@ -24,7 +33,7 @@ export function useStorageState<T>(
       return defaultValue;
     }
     try {
-      return JSON.parse(storedValue);
+      return fitsDefault(JSON.parse(storedValue), defaultValue);
     } catch {
       // broken value in storage: start fresh instead of a blank screen
       return defaultValue;
@@ -33,7 +42,12 @@ export function useStorageState<T>(
 
   // Update storage whenever the key or value changes
   useEffect(() => {
-    storage.setItem(key, JSON.stringify(value));
+    try {
+      storage.setItem(key, JSON.stringify(value));
+    } catch (err) {
+      // full storage or private mode: keep working in memory
+      console.error("Failed to save", key, err);
+    }
   }, [key, value, storage]);
 
   // This allows to synchronize localStorage between tabs in real time
@@ -43,7 +57,7 @@ export function useStorageState<T>(
     const handleStorageChange = (event: StorageEvent) => {
       if (event.key === key && event.newValue !== null && event.key !== "") {
         try {
-          setValue(JSON.parse(event.newValue));
+          setValue(fitsDefault(JSON.parse(event.newValue), defaultValue));
         } catch {
           /* ignore broken values */
         }

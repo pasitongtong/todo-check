@@ -33,6 +33,7 @@ import { useResponsiveDisplay } from "../hooks/useResponsiveDisplay";
 import { usePeerSync } from "../hooks/usePeerSync";
 import type { OtherDataSyncOption, SyncStatus } from "../types/sync";
 import { getFontColor, showToast, timeAgo } from "../utils";
+import { safeFormat } from "../utils/taskDone";
 import { useOnlineStatus } from "../hooks/useOnlineStatus";
 import DisabledThemeProvider from "../contexts/DisabledThemeProvider";
 
@@ -110,10 +111,10 @@ export default function Sync() {
               </Typography>
               {user.lastSyncedAt && (
                 <Tooltip
-                  title={new Intl.DateTimeFormat("ko-KR", {
-                    dateStyle: "long",
-                    timeStyle: "medium",
-                  }).format(new Date(user.lastSyncedAt))}
+                  title={safeFormat(
+                    new Intl.DateTimeFormat("ko-KR", { dateStyle: "long", timeStyle: "medium" }),
+                    user.lastSyncedAt,
+                  )}
                   placement="top"
                 >
                   <LastSyncedText>

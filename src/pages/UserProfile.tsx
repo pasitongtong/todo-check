@@ -33,6 +33,7 @@ import { emailToLoginId } from "../lib/supabase";
 import { DialogBtn, fadeIn, UserAvatar, VisuallyHiddenInput } from "../styles";
 import { UserContext } from "../contexts/UserContext";
 import { timeAgo, getFontColor, showToast } from "../utils";
+import { safeFormat } from "../utils/taskDone";
 import {
   initDB,
   saveProfilePictureInDB,
@@ -275,10 +276,10 @@ const UserProfile = () => {
           아이디: {loginId}
         </Typography>
         <Tooltip
-          title={new Intl.DateTimeFormat("ko-KR", {
-            dateStyle: "full",
-            timeStyle: "medium",
-          }).format(new Date(createdAt))}
+          title={safeFormat(
+            new Intl.DateTimeFormat("ko-KR", { dateStyle: "full", timeStyle: "medium" }),
+            createdAt,
+          )}
         >
           <CreatedAtDate>
             <TodayRounded fontSize="small" />

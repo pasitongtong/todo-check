@@ -14,6 +14,7 @@ import {
   QrCodeScannerRounded,
 } from "@mui/icons-material";
 import { exportTasksToJson, generateUUID, isHexColor, showToast, systemInfo } from "../utils";
+import { normalizeTask } from "../utils/normalizeUser";
 import { Tooltip } from "@mui/material";
 import {
   CATEGORY_NAME_MAX_LENGTH,
@@ -128,12 +129,27 @@ const Transfer = () => {
 
         reader.onload = (e: ProgressEvent<FileReader>) => {
           try {
-            const importedTasks = JSON.parse(e.target?.result as string) as Task[];
+            const parsed: unknown = JSON.parse(e.target?.result as string);
 
-            if (!Array.isArray(importedTasks)) {
+            if (!Array.isArray(parsed)) {
               showToast("가져온 파일의 구조가 올바르지 않아요.", { type: "error" });
               return;
             }
+
+            // every task must at least be an object with a name; then fill/fix all fields
+            if (
+              parsed.some(
+                (t) => !t || typeof t !== "object" || typeof t.name !== "string" || !t.name.trim(),
+              )
+            ) {
+              showToast("가져온 파일에 이름이 없거나 형식이 잘못된 할일이 있어요.", {
+                type: "error",
+              });
+              return;
+            }
+            const importedTasks: Task[] = parsed
+              .map((t) => normalizeTask(t, { newIdIfMissing: true }))
+              .filter((t): t is Task => t !== null);
 
             /**
              * TODO: write separate util function to check if task is not invalid
@@ -339,8 +355,8 @@ const Transfer = () => {
     e.preventDefault();
     setIsDragging(false);
 
-    const file = e.dataTransfer.files[0];
-    console.log(file);
+    const file = e.dataTransfer.files?.[0];
+    if (!file) return; // text or a link was dropped, not a file
     if (file.size === 0 || file.type === "") {
       showToast(
         <div>
@@ -497,7 +513,7 @@ const Transfer = () => {
         onScan={(result) => {
           showToast("QR 코드를 스캔했어요!");
           setIsScannerOpen(false);
-          if (result[0].rawValue) {
+          if (result?.[0]?.rawValue) {
             handleImportFromQRCode(result[0].rawValue);
           }
         }}

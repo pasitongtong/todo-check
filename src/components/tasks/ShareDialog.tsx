@@ -111,11 +111,10 @@ export const ShareDialog = ({ open, onClose, selectedTask }: ShareDialogProps) =
   const handleAddToAppleCalendar = () => {
     if (!selectedTask) return;
 
-    const deadline = formatICSDate(
-      selectedTask.deadline ? new Date(selectedTask.deadline) : new Date(),
-    );
+    const rawDeadline = selectedTask.deadline ? new Date(selectedTask.deadline) : new Date();
+    const deadline = formatICSDate(isNaN(rawDeadline.getTime()) ? new Date() : rawDeadline);
 
-    let { description = "" } = selectedTask;
+    let description = typeof selectedTask.description === "string" ? selectedTask.description : "";
     const urlMatch = description.match(/(https?:\/\/[^\s]+)/);
     const eventUrl = urlMatch?.[0] || ""; // extract the first url from description
     description = description.replace(urlMatch?.[0] || "", "").trim();

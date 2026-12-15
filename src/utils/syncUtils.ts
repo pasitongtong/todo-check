@@ -1,3 +1,4 @@
+import { normalizeRemote } from "./normalizeUser";
 import type { OtherDataSyncOption, SyncData } from "../types/sync";
 import type { Task, UUID, Category, User, AppSettings } from "../types/user";
 import * as LZString from "lz-string";
@@ -231,7 +232,20 @@ export function decompressSyncData(compressed: string): SyncData | null {
     const decompressed = LZString.decompressFromEncodedURIComponent(compressed);
     if (!decompressed) return null;
 
-    const data = JSON.parse(decompressed) as SyncData;
+    const parsed = JSON.parse(decompressed) as SyncData;
+    if (!parsed || typeof parsed !== "object") return null;
+    // data from another device may be old or damaged: check every field first
+    const checked = normalizeRemote(parsed as unknown as Partial<User>) as unknown as SyncData;
+    const data: SyncData = {
+      ...checked,
+      tasks: Array.isArray(checked.tasks) ? checked.tasks : [],
+      deletedTasks: Array.isArray(checked.deletedTasks) ? checked.deletedTasks : [],
+      categories: Array.isArray(checked.categories) ? checked.categories : [],
+      deletedCategories: Array.isArray(checked.deletedCategories) ? checked.deletedCategories : [],
+      favoriteCategories: Array.isArray(checked.favoriteCategories)
+        ? checked.favoriteCategories
+        : [],
+    };
     // convert date strings back to Date objects
     data.lastModified = new Date(data.lastModified);
     data.tasks.forEach((task) => {

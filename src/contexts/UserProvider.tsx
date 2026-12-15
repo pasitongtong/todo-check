@@ -1,4 +1,5 @@
-import { createContext, useContext } from "react";
+import { createContext, useCallback, useContext, useMemo } from "react";
+import { normalizeUser } from "../utils/normalizeUser";
 import { defaultUser } from "../constants/defaultUser";
 import { useStorageState } from "../hooks/useStorageState";
 import { useCloudSync, type CloudStatus } from "../hooks/useCloudSync";
@@ -32,9 +33,18 @@ export const UserContextProvider = ({
   displayName?: string;
   children: React.ReactNode;
 }) => {
-  const [user, setUser] = useStorageState<User>(
+  const [rawUser, setRawUser] = useStorageState<User>(
     { ...defaultUser, name: displayName || null, createdAt: new Date() },
     `user:${uid}`,
+  );
+  // every screen gets complete, well-typed data, even from an older or damaged copy
+  const user = useMemo(() => normalizeUser(rawUser), [rawUser]);
+  const setUser = useCallback<React.Dispatch<React.SetStateAction<User>>>(
+    (value) =>
+      setRawUser((prev) =>
+        normalizeUser(typeof value === "function" ? value(normalizeUser(prev)) : value),
+      ),
+    [setRawUser],
   );
   const { status, ready, syncNow } = useCloudSync(uid, user, setUser);
 

@@ -79,8 +79,8 @@ export const TaskItem = memo(
 
     // dnd-kit sortable logic
     const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
-      id: task.id,
-      disabled: !moveMode,
+      id: task?.id ?? "missing-task",
+      disabled: !moveMode || !task,
     });
 
     const itemRef = useRef<HTMLDivElement>(null);
@@ -94,7 +94,7 @@ export const TaskItem = memo(
 
     const { selectedIds = [], onSelect, onDeselect } = selection || {};
 
-    const isSelected = selectedIds.includes(task.id);
+    const isSelected = task ? selectedIds.includes(task.id) : false;
 
     const handleSelectChange = (taskId: UUID) => {
       if (isSelected) {

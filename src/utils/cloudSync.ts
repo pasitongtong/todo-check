@@ -1,5 +1,6 @@
 import type { User } from "../types/user";
 import { mergeCategories, mergeFavoriteCategories, mergeTasks } from "./syncUtils";
+import { normalizeRemote } from "./normalizeUser";
 
 /** The parts of the user object that are stored in the cloud */
 export type CloudData = Pick<
@@ -92,7 +93,9 @@ const MAX_DELETED = 2000;
  * Tasks and categories are merged item by item (newest lastSave wins, deletions win),
  * preferences come from whichever side changed them last.
  */
-export function mergeWithCloud(local: User, remote: Partial<CloudData> | null): User {
+export function mergeWithCloud(local: User, remoteRaw: Partial<CloudData> | null): User {
+  // the cloud copy may come from an older app version: check every field first
+  const remote = normalizeRemote(remoteRaw);
   if (!remote) return local;
 
   const remoteTasks = Array.isArray(remote.tasks) ? remote.tasks : [];

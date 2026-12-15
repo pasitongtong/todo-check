@@ -9,8 +9,13 @@ export default function AboutTab() {
 
   useEffect(() => {
     const getStorageUsage = async () => {
-      const storageUsage = await navigator.storage.estimate();
-      setStorageUsage(storageUsage.usage);
+      if (!navigator.storage?.estimate) return; // not supported here
+      try {
+        const storageUsage = await navigator.storage.estimate();
+        setStorageUsage(storageUsage.usage);
+      } catch {
+        /* ignore */
+      }
     };
     getStorageUsage();
   }, []);

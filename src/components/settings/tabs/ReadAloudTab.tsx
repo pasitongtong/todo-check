@@ -137,8 +137,8 @@ export default function ReadAloudTab() {
     )
     .sort((a, b) => {
       // prioritize voices matching user language
-      const aIsFromCountry = a.lang.startsWith(navigator.language);
-      const bIsFromCountry = b.lang.startsWith(navigator.language);
+      const aIsFromCountry = (a.lang || "").startsWith(navigator.language);
+      const bIsFromCountry = (b.lang || "").startsWith(navigator.language);
 
       if (aIsFromCountry && !bIsFromCountry) {
         return -1;
@@ -148,7 +148,7 @@ export default function ReadAloudTab() {
       }
 
       // If both or neither match navigator.language, sort alphabetically by lang
-      return a.lang.localeCompare(b.lang);
+      return (a.lang || "").localeCompare(b.lang || "");
     });
 
   const getLanguageRegion = (lang: string) => {
@@ -244,7 +244,7 @@ export default function ReadAloudTab() {
               const utterance = new SpeechSynthesisUtterance(textToRead);
               const voices = window.speechSynthesis.getVoices() ?? [];
               utterance.voice =
-                voices.find((voice) => voice.name === user.settings.voice.split("::")[0]) ||
+                voices.find((voice) => voice.name === (user.settings.voice || "").split("::")[0]) ||
                 voices[0];
               utterance.volume = voiceVolume;
               utterance.rate = 1;
@@ -284,10 +284,10 @@ export default function ReadAloudTab() {
             {(() => {
               // group voices by language match
               const matchingLanguageVoices = filteredVoices.filter((voice) =>
-                voice.lang.startsWith(navigator.language),
+                (voice.lang || "").startsWith(navigator.language),
               );
               const otherVoices = filteredVoices.filter(
-                (voice) => !voice.lang.startsWith(navigator.language),
+                (voice) => !(voice.lang || "").startsWith(navigator.language),
               );
 
               // function to render a voice item consistently
@@ -313,7 +313,7 @@ export default function ReadAloudTab() {
                     icon={
                       <span style={{ fontSize: "16px", alignItems: "center", display: "flex" }}>
                         <Emoji
-                          unified={getFlagUnicodes(voice.lang)}
+                          unified={getFlagUnicodes(voice.lang || "")}
                           emojiStyle={user.emojisStyle}
                           size={18}
                         />

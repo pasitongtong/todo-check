@@ -440,6 +440,11 @@ export const TasksList: React.FC = () => {
     setActiveDragId(event.active.id as string);
   };
 
+  // the task being dragged (it may vanish mid-drag when another device deletes it)
+  const activeDragTask = activeDragId
+    ? orderedTasks.find((t) => t.id === activeDragId)
+    : undefined;
+
   return (
     <>
       <TaskMenu />
@@ -541,6 +546,7 @@ export const TasksList: React.FC = () => {
                 {listFormat.format(
                   multipleSelectedTasks
                     .map((taskId) => user.tasks.find((task) => task.id === taskId)?.name)
+                    .filter((name): name is string => typeof name === "string")
                     .filter((taskName) => taskName !== undefined) as string[],
                 )}
               </span>
@@ -602,6 +608,7 @@ export const TasksList: React.FC = () => {
             <DndContext
               collisionDetection={closestCenter}
               onDragEnd={handleDragEnd}
+              onDragCancel={() => setActiveDragId(null)}
               onDragStart={handleDragStart}
               modifiers={[restrictToVerticalAxis, restrictToParentElement]}
               measuring={{ droppable: { strategy: MeasuringStrategy.Always } }}
@@ -649,9 +656,9 @@ export const TasksList: React.FC = () => {
                 }}
               >
                 {/* DRAG PREVIEW */}
-                {activeDragId ? (
+                {activeDragTask ? (
                   <TaskItem
-                    task={orderedTasks.find((t) => t.id === activeDragId)!}
+                    task={activeDragTask}
                     features={{
                       enableLinks: true,
                       enableGlow: user.settings.enableGlow,
@@ -661,10 +668,8 @@ export const TasksList: React.FC = () => {
                     blur={false}
                     actions={
                       <TaskMenuButton
-                        task={orderedTasks.find((t) => t.id === activeDragId)!}
-                        onClick={(event) =>
-                          handleClick(event, orderedTasks.find((t) => t.id === activeDragId)!.id)
-                        }
+                        task={activeDragTask}
+                        onClick={(event) => handleClick(event, activeDragTask.id)}
                       />
                     }
                   />
@@ -761,6 +766,7 @@ export const TasksList: React.FC = () => {
           {listFormat.format(
             multipleSelectedTasks
               .map((taskId) => user.tasks.find((task) => task.id === taskId)?.name)
+                    .filter((name): name is string => typeof name === "string")
               .filter((taskName) => taskName !== undefined) as string[],
           )}
         </DialogContent>
