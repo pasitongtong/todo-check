@@ -23,7 +23,7 @@ import {
 import React, { ErrorInfo } from "react";
 import { CustomDialogTitle, TaskIcon } from ".";
 import { UserContext } from "../contexts/UserContext";
-import { DialogBtn, StyledLink } from "../styles";
+import { DialogBtn } from "../styles";
 import { exportTasksToJson, getFontColor, showToast } from "../utils";
 
 interface ErrorBoundaryProps {
@@ -116,21 +116,19 @@ class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundarySta
             </span>
           </h3>
           <h2>
-            브라우저의 쿠키와 캐시를 지운 뒤 페이지를 새로고침해 보세요. 그래도 문제가 계속되면{" "}
-            <StyledLink translate="no" href="https://github.com/maciekt07/TodoApp/issues">
-              Github Issues
-            </StyledLink>
-            로 알려주세요.
+            먼저 <b>새로고침</b>을 눌러 보세요. 쿠키나 캐시를 지울 필요는 없어요. 할일은
+            서버에 저장돼 있어요.
           </h2>
-          <Alert severity="error" variant="filled" sx={{ mt: "-8px", mb: "18px" }}>
-            앱 데이터를 지우면 모든 할일이 사라져요.
+          <Alert severity="warning" variant="filled" sx={{ mt: "-8px", mb: "18px" }}>
+            새로고침으로 안 될 때만 &quot;이 기기 데이터 초기화&quot;를 쓰세요. 서버에 저장된 할일은
+            다시 로그인하면 돌아오지만, 아직 저장되지 않은 최근 변경은 사라질 수 있어요.
           </Alert>
           <div style={{ display: "flex", gap: "12px" }}>
             <StyledButton color="warning" onClick={() => location.reload()}>
               <RefreshRounded /> &nbsp; 새로고침
             </StyledButton>
             <StyledButton color="error" onClick={this.handleOpenDialog}>
-              <DeleteForeverRounded /> &nbsp; 데이터 지우기
+              <DeleteForeverRounded /> &nbsp; 이 기기 데이터 초기화
             </StyledButton>
           </div>
 
@@ -170,13 +168,14 @@ class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundarySta
           </pre>
           <Dialog open={this.state.openClearDialog} onClose={this.handleCloseDialog}>
             <CustomDialogTitle
-              title="데이터 지우기"
-              subTitle="이 작업은 되돌릴 수 없어요."
+              title="이 기기 데이터 초기화"
+              subTitle="로그아웃되고 이 기기에 저장된 내용만 지워요."
               icon={<DeleteForeverRounded />}
               onClose={this.handleCloseDialog}
             />
             <DialogContent>
-              정말 모든 데이터를 지울까요? 할일이 모두 사라져요.
+              서버에 저장된 할일은 다시 로그인하면 돌아와요. 아직 서버에 저장되지 않은 최근
+              변경은 사라질 수 있어요. 초기화할까요?
             </DialogContent>
             <DialogActions>
               <DialogBtn onClick={this.handleCloseDialog}>취소</DialogBtn>

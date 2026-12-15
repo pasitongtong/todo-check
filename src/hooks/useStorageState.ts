@@ -10,6 +10,23 @@ type StorageType = "localStorage" | "sessionStorage";
  * @returns {[any, Function]} A tuple containing the current state value and a function to update it.
  * @example const [count, setCount] = useStorageState(1, "count", "localStorage");
  */
+/** storage may be blocked (strict privacy settings, some in-app browsers): fall back to memory */
+const memoryStore = new Map<string, string>();
+const memoryStorage = {
+  getItem: (k: string) => memoryStore.get(k) ?? null,
+  setItem: (k: string, v: string) => void memoryStore.set(k, v),
+  removeItem: (k: string) => void memoryStore.delete(k),
+} as unknown as Storage;
+function getStorage(type: StorageType): Storage {
+  try {
+    const s = window[type];
+    s.getItem("__probe__");
+    return s;
+  } catch {
+    return memoryStorage;
+  }
+}
+
 /** a stored value of another kind than the default (null, array vs not) is replaced by the default */
 function fitsDefault<T>(parsed: unknown, defaultValue: T): T {
   if (defaultValue === null || defaultValue === undefined) return parsed as T;
@@ -24,7 +41,7 @@ export function useStorageState<T>(
   key: string,
   storageType: StorageType = "localStorage",
 ): [T, React.Dispatch<React.SetStateAction<T>>] {
-  const storage = window[storageType];
+  const storage = getStorage(storageType);
 
   // Initialize state with the stored value or the default value
   const [value, setValue] = useState<T>(() => {

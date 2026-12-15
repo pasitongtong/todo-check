@@ -21,6 +21,8 @@ export const CategoryBadge: React.FC<CategoryBadgeProps> = ({ category, emojiSiz
       : emojiSizes[1]
     : 20;
 
+  if (!category) return null;
+
   return (
     <StyledCategoryBadge
       key={category.id}

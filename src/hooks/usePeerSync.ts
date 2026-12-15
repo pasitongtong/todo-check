@@ -13,6 +13,7 @@ import { saveProfilePictureInDB, showToast } from "../utils";
 import { UserContext } from "../contexts/UserContext";
 import toast from "react-hot-toast";
 import { TaskContext } from "../contexts/TaskContext";
+import { DEVICE_SETTINGS } from "../utils/cloudSync";
 
 // status messages for sync steps
 const STATUS: Record<string, SyncStatus> = {
@@ -50,7 +51,11 @@ function mergeUserData(
     const profilePicture = otherData.profilePicture;
     const profilePictureData = (otherData as { profilePictureData?: string }).profilePictureData;
     // handle saving or deleting profile picture based on new data
-    if (profilePicture && profilePicture.startsWith("LOCAL_FILE") && profilePictureData) {
+    if (
+      typeof profilePicture === "string" &&
+      profilePicture.startsWith("LOCAL_FILE") &&
+      typeof profilePictureData === "string"
+    ) {
       saveProfilePictureInDB(profilePictureData).then(() => {});
       updatedUser.profilePicture = profilePicture;
     } else {
@@ -74,9 +79,18 @@ function mergeUserData(
         key !== "profilePictureData"
       ) {
         if (key === "settings" && value && typeof value === "object") {
+          // never take the other device's own-device settings (badge, voice) or empty values
+          const incoming = Object.fromEntries(
+            Object.entries(value).filter(
+              ([k, v]) =>
+                v !== null &&
+                v !== undefined &&
+                !(DEVICE_SETTINGS as readonly string[]).includes(k),
+            ),
+          );
           updatedUser.settings = {
             ...updatedUser.settings,
-            ...value,
+            ...incoming,
           };
         } else {
           // @ts-expect-error: dynamic assignment of partial user fields from mergedData.otherData

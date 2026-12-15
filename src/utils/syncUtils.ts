@@ -236,8 +236,13 @@ export function decompressSyncData(compressed: string): SyncData | null {
     if (!parsed || typeof parsed !== "object") return null;
     // data from another device may be old or damaged: check every field first
     const checked = normalizeRemote(parsed as unknown as Partial<User>) as unknown as SyncData;
+    const other = parsed.otherData;
     const data: SyncData = {
       ...checked,
+      otherData:
+        other && typeof other === "object" && !Array.isArray(other)
+          ? (normalizeRemote(other) ?? undefined)
+          : undefined,
       tasks: Array.isArray(checked.tasks) ? checked.tasks : [],
       deletedTasks: Array.isArray(checked.deletedTasks) ? checked.deletedTasks : [],
       categories: Array.isArray(checked.categories) ? checked.categories : [],
@@ -282,7 +287,8 @@ export function mergeSyncData(
   favoriteCategories: UUID[];
   otherData?: Partial<User>;
 } {
-  const syncData: SyncData = JSON.parse(LZString.decompressFromEncodedURIComponent(syncDataStr));
+  const syncData = decompressSyncData(syncDataStr);
+  if (!syncData) throw new Error("동기화 데이터를 읽지 못했어요.");
 
   // merge tasks
   const mergedTasks = mergeTasks(

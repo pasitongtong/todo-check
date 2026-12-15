@@ -13,7 +13,8 @@ import { generateUUID } from "./generateUUID";
  */
 
 const FALLBACK_COLOR = "#7764E8";
-const EPOCH = new Date(0);
+/** fallback for a missing creation date (a string, so nobody can change it in place) */
+const EPOCH = new Date(0).toISOString() as unknown as Date;
 
 const isObj = (v: unknown): v is Record<string, unknown> =>
   !!v && typeof v === "object" && !Array.isArray(v);
@@ -31,6 +32,9 @@ const optString = (v: unknown): string | undefined =>
   typeof v === "string" && v !== "" ? v : undefined;
 
 const isId = (v: unknown): v is UUID => typeof v === "string" && v.length > 0;
+/** older versions used numeric ids: keep them (as text) instead of dropping the item */
+const toId = (v: unknown): UUID | undefined =>
+  isId(v) ? v : typeof v === "number" && Number.isFinite(v) ? (String(v) as UUID) : undefined;
 
 /** apply a patch only if it changes something; otherwise keep the original object */
 function patched<T extends object>(obj: T, patch: Partial<Record<keyof T, unknown>>): T {
@@ -39,9 +43,11 @@ function patched<T extends object>(obj: T, patch: Partial<Record<keyof T, unknow
 }
 
 export function normalizeCategory(raw: unknown): Category | null {
-  if (!isObj(raw) || !isId(raw.id)) return null;
+  const id = isObj(raw) ? toId(raw.id) : undefined;
+  if (!isObj(raw) || !id) return null;
   const cat = raw as unknown as Category;
   return patched(cat, {
+    id,
     name: typeof raw.name === "string" ? raw.name : String(raw.name ?? ""),
     color: typeof raw.color === "string" && isHexColor(raw.color) ? raw.color : FALLBACK_COLOR,
     emoji: optString(raw.emoji),
@@ -61,8 +67,8 @@ const normalizeCategoryList = (raw: unknown): Category[] | undefined => {
  */
 export function normalizeTask(raw: unknown, options?: { newIdIfMissing?: boolean }): Task | null {
   if (!isObj(raw)) return null;
-  let id = raw.id;
-  if (!isId(id)) {
+  let id: unknown = toId(raw.id);
+  if (!id) {
     if (!options?.newIdIfMissing) return null;
     id = generateUUID();
   }
@@ -94,7 +100,8 @@ const normalizeTaskList = (raw: unknown): Task[] => {
 
 const idList = (raw: unknown): UUID[] => {
   if (!Array.isArray(raw)) return [];
-  return raw.every(isId) ? raw : raw.filter(isId);
+  if (raw.every(isId)) return raw;
+  return raw.map(toId).filter((v): v is UUID => v !== undefined);
 };
 
 const colorList = (raw: unknown): string[] => {
@@ -116,7 +123,10 @@ function normalizeSettings(raw: unknown, withDefaults: boolean): AppSettings {
     }
     const def = defaults[k];
     // a value of the wrong type (e.g. a string where a number belongs) falls back to the default
-    if (def !== undefined && typeof def !== typeof v) {
+    if (
+      (def !== undefined && typeof def !== typeof v) ||
+      (typeof v === "number" && !Number.isFinite(v))
+    ) {
       changed = true;
       continue;
     }

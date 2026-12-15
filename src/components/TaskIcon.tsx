@@ -14,7 +14,7 @@ interface TaskIconProps {
 export const TaskIcon = ({ scale = 1, color, variant = "error" }: TaskIconProps) => {
   const theme = useTheme();
   const { user } = useContext(UserContext);
-  const { settings } = user;
+  const settings = user?.settings;
 
   const taskIconClr = color || theme.primary;
   const secondIconClr = getFontColor(color || theme.primary);

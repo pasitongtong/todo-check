@@ -41,6 +41,11 @@ interface CategorySelectProps {
 /**
  * Component for selecting categories with emojis.
  */
+const validCats = (list: unknown): Category[] =>
+  Array.isArray(list)
+    ? list.filter((c): c is Category => !!c && typeof c === "object" && typeof c.id === "string")
+    : [];
+
 export const CategorySelect: React.FC<CategorySelectProps> = ({
   selectedCategories,
   onCategoryChange,
@@ -49,10 +54,10 @@ export const CategorySelect: React.FC<CategorySelectProps> = ({
 }) => {
   const { user } = useContext(UserContext);
   const { categories, emojisStyle, favoriteCategories } = user;
-  const [selectedCats, setSelectedCats] = useState<Category[]>(selectedCategories ?? []);
+  const [selectedCats, setSelectedCats] = useState<Category[]>(validCats(selectedCategories));
   // follow the parent when it switches to another task
   useEffect(() => {
-    setSelectedCats(selectedCategories ?? []);
+    setSelectedCats(validCats(selectedCategories));
   }, [selectedCategories]);
   const [isOpen, setIsOpen] = useState<boolean>(false);
 

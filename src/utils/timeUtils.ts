@@ -74,6 +74,16 @@ export const formatDate = (input: Date): string => {
  * @param {string} [lang="ko-KR"] - The language code used for formatting.
  * @returns {string} A string representing the calculated difference in `Intl` format.
  */
+/** a language tag Intl accepts ("en_US" → "en-US"); falls back to Korean */
+export const safeLocale = (lang?: string): string => {
+  const tag = (lang || "").replace(/_/g, "-");
+  try {
+    return Intl.getCanonicalLocales(tag)[0] || "ko-KR";
+  } catch {
+    return "ko-KR";
+  }
+};
+
 export const calculateDateDifference = (
   date: Date,
   lang: string = "ko-KR",
@@ -81,6 +91,7 @@ export const calculateDateDifference = (
   const now = new Date();
   const target = new Date(date);
   if (isNaN(target.getTime())) return "-";
+  lang = safeLocale(lang);
   const rtf = new Intl.RelativeTimeFormat(lang, { numeric: "auto" });
 
   // create dates at midnight for accurate day counting

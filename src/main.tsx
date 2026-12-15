@@ -41,15 +41,31 @@ function Root() {
 // initialize ntc colors
 initColors(ORIGINAL_COLORS);
 
+// storage can be blocked (strict privacy settings): never let that stop the app from starting
+const readStore = (k: string) => {
+  try {
+    return localStorage.getItem(k);
+  } catch {
+    return null;
+  }
+};
+const writeStore = (k: string, v: string) => {
+  try {
+    localStorage.setItem(k, v);
+  } catch {
+    /* ignore */
+  }
+};
+
 const offlinePreparationCount = parseInt(
   // prevent toast from showing infinitely on older versions of the app
-  localStorage.getItem("offlinePreparationCount") || "0",
+  readStore("offlinePreparationCount") || "0",
   10,
 );
 
 if (
   offlinePreparationCount < 3 &&
-  !localStorage.getItem("initialCachingComplete") &&
+  !readStore("initialCachingComplete") &&
   process.env.NODE_ENV !== "development"
 ) {
   showToast("오프라인 사용 준비 중...", {
@@ -59,7 +75,7 @@ if (
     icon: <CircularProgress size={20} thickness={4} />,
   });
 
-  localStorage.setItem("offlinePreparationCount", (offlinePreparationCount + 1).toString());
+  writeStore("offlinePreparationCount", (offlinePreparationCount + 1).toString());
 }
 
 // Show a prompt to update the app when a new version is available
@@ -72,9 +88,9 @@ registerSW({
   onOfflineReady() {
     toast.dismiss("initial-offline-preparation");
 
-    if (!localStorage.getItem("initialCachingComplete")) {
+    if (!readStore("initialCachingComplete")) {
       showToast("이제 오프라인에서도 쓸 수 있어요.", { type: "success" });
-      localStorage.setItem("initialCachingComplete", "true");
+      writeStore("initialCachingComplete", "true");
     }
   },
 });

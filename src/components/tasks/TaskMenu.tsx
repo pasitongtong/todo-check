@@ -28,7 +28,7 @@ import { TaskIcon, TaskItem } from "..";
 import { UserContext } from "../../contexts/UserContext";
 import { useResponsiveDisplay } from "../../hooks/useResponsiveDisplay";
 import { Task } from "../../types/user";
-import { calculateDateDifference, generateUUID, showToast } from "../../utils";
+import { calculateDateDifference, generateUUID, safeLocale, showToast } from "../../utils";
 import { useTheme } from "@emotion/react";
 import { TaskContext } from "../../contexts/TaskContext";
 import { ColorPalette } from "../../theme/themeConfig";
@@ -149,16 +149,14 @@ export const TaskMenu = () => {
       ? selectedTask?.description?.replace(/((?:https?):\/\/[^\s/$.?#].[^\s]*)/gi, "") + ". "
       : ""; // remove links from description
     // Read task date in voice language
+    const lang = safeLocale(voice?.lang);
     const taskDate = safeFormat(
-      new Intl.DateTimeFormat(voice?.lang || "ko-KR", { dateStyle: "full", timeStyle: "short" }),
+      new Intl.DateTimeFormat(lang, { dateStyle: "full", timeStyle: "short" }),
       selectedTask?.date,
     );
 
     const taskDeadline = selectedTask?.deadline
-      ? `. 마감: ${calculateDateDifference(
-          new Date(selectedTask.deadline),
-          voice ? voice.lang : "ko-KR",
-        )}`
+      ? `. 마감: ${calculateDateDifference(new Date(selectedTask.deadline), lang)}`
       : "";
 
     const textToRead = `${taskName}${taskDescription}날짜: ${taskDate}${taskDeadline}`;

@@ -114,4 +114,24 @@ describe("normalizeUser", () => {
     expect(r.tasks).toHaveLength(1);
     expect("settings" in r).toBe(false);
   });
+  it("keeps tasks with numeric ids from older versions (as text)", () => {
+    const u = normalizeUser({
+      tasks: [{ id: 1712345678.12, name: "옛 할일", color: "#000000", date: "2024-01-01" }],
+      deletedTasks: [5],
+      favoriteCategories: [7],
+    });
+    expect(u.tasks).toHaveLength(1);
+    expect(u.tasks[0].id).toBe("1712345678.12");
+    expect(u.deletedTasks).toEqual(["5"]);
+    expect(normalizeUser(u)).toBe(u);
+  });
+
+  it("replaces NaN numbers in settings with the default", () => {
+    const u = normalizeUser({ settings: { voiceVolume: NaN, remindBefore: Infinity } });
+    expect(u.settings.voiceVolume).toBe(defaultUser.settings.voiceVolume);
+    expect(u.settings.remindBefore).toBe(defaultUser.settings.remindBefore);
+    const keep = normalizeUser({ settings: { remindBefore: 0, dailyReminderHour: -1 } });
+    expect(keep.settings.remindBefore).toBe(0);
+    expect(keep.settings.dailyReminderHour).toBe(-1);
+  });
 });

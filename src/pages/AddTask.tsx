@@ -1,5 +1,6 @@
 import { Category, Task } from "../types/user";
-import { useState, useEffect, useContext } from "react";
+import { useState, useEffect, useContext, useMemo } from "react";
+import { normalizeCategory } from "../utils/normalizeUser";
 import { useNavigate } from "react-router-dom";
 import { AddTaskButton, Container, StyledInput } from "../styles";
 import { AddTaskRounded, CancelRounded } from "@mui/icons-material";
@@ -29,10 +30,14 @@ const AddTask = () => {
   const [deadline, setDeadline] = useStorageState<string>("", "deadline", "sessionStorage");
   const [nameError, setNameError] = useState<string>("");
   const [descriptionError, setDescriptionError] = useState<string>("");
-  const [selectedCategories, setSelectedCategories] = useStorageState<Category[]>(
+  const [storedCategories, setSelectedCategories] = useStorageState<Category[]>(
     [],
     "categories",
     "sessionStorage",
+  );
+  const selectedCategories = useMemo(
+    () => storedCategories.map(normalizeCategory).filter((c): c is Category => c !== null),
+    [storedCategories],
   );
 
   const [isDeadlineFocused, setIsDeadlineFocused] = useState<boolean>(false);
