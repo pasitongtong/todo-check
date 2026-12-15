@@ -70,11 +70,20 @@ class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundarySta
     ) {
       showToast("페이지를 다시 불러오는 중이에요", { type: "loading" });
 
-      const retries = parseInt(sessionStorage.getItem("reload_retries") || "0", 10);
+      let retries = 3;
+      try {
+        retries = parseInt(sessionStorage.getItem("reload_retries") || "0", 10);
+      } catch {
+        /* storage blocked */
+      }
 
       if (retries < 3) {
         setTimeout(() => {
-          sessionStorage.setItem("reload_retries", String(retries + 1));
+          try {
+            sessionStorage.setItem("reload_retries", String(retries + 1));
+          } catch {
+            /* storage blocked */
+          }
           location.reload();
         }, 1000);
       }
@@ -90,8 +99,12 @@ class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundarySta
   };
 
   handleConfirmClearData = () => {
-    localStorage.clear();
-    sessionStorage.clear();
+    try {
+      localStorage.clear();
+      sessionStorage.clear();
+    } catch {
+      /* storage blocked: nothing stored to clear */
+    }
     location.reload();
   };
 

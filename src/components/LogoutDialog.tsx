@@ -45,9 +45,13 @@ export function LogoutDialog({ open, onClose }: LogoutDialogProps) {
       toast.dismiss();
       await supabase.auth.signOut({ scope: "local" });
       // the data stays in the cloud; remove everything this member left on the device
-      if (uid) localStorage.removeItem(`user:${uid}`);
-      localStorage.removeItem("alarm-state");
-      sessionStorage.clear();
+      try {
+        if (uid) localStorage.removeItem(`user:${uid}`);
+        localStorage.removeItem("alarm-state");
+        sessionStorage.clear();
+      } catch {
+        /* storage blocked */
+      }
     } catch (err) {
       console.error(err);
       showToast("로그아웃 중 오류가 났어요", { type: "error" });

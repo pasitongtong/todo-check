@@ -43,7 +43,10 @@ interface CategorySelectProps {
  */
 const validCats = (list: unknown): Category[] =>
   Array.isArray(list)
-    ? list.filter((c): c is Category => !!c && typeof c === "object" && typeof c.id === "string")
+    ? list.filter(
+        (c): c is Category =>
+          !!c && typeof c === "object" && typeof c.id === "string" && typeof c.name === "string",
+      )
     : [];
 
 export const CategorySelect: React.FC<CategorySelectProps> = ({

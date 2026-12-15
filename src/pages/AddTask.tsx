@@ -135,8 +135,13 @@ const AddTask = () => {
       },
     );
 
-    const itemsToRemove = ["name", "color", "description", "emoji", "deadline", "categories"];
-    itemsToRemove.map((item) => sessionStorage.removeItem(item));
+    // empty the form for the next task (works also when storage is blocked)
+    setName("");
+    setColor(theme.primary);
+    setDescription("");
+    setEmoji(null);
+    setDeadline("");
+    setSelectedCategories([]);
   };
 
   return (
