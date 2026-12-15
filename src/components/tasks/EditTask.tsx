@@ -60,7 +60,7 @@ export const EditTask = ({ open, task, onClose }: EditTaskProps) => {
   // Effect hook to update the editedTask when the task prop changes.
   useEffect(() => {
     setEditedTask(task);
-    setSelectedCategories(task?.category as Category[]);
+    setSelectedCategories(task?.category ?? []);
     if (task?.lastSave) {
       setEditLastSaveLabel(
         `마지막 수정: ${timeAgo(new Date(task.lastSave))} • ${formatDate(new Date(task.lastSave))}`,
@@ -98,7 +98,7 @@ export const EditTask = ({ open, task, onClose }: EditTaskProps) => {
               const d = new Date(editedTask.deadline);
               return isNaN(d.getTime()) ? task.deadline : d;
             })(),
-            category: editedTask.category || undefined,
+            category: editedTask.category?.length ? editedTask.category : undefined,
             lastSave: new Date(),
           };
         }
@@ -120,7 +120,7 @@ export const EditTask = ({ open, task, onClose }: EditTaskProps) => {
   const handleCancel = () => {
     onClose();
     setEditedTask(task);
-    setSelectedCategories(task?.category as Category[]);
+    setSelectedCategories(task?.category ?? []);
   };
 
   useEffect(() => {
